@@ -143,3 +143,24 @@
 @media (prefers-reduced-motion: reduce) {
   .wth-pioggia { animation: none; }
 }
+
+/* Secret Santa della casetta */
+@keyframes santa-cade {
+  0% { transform: translate3d(0, -10px, 0); }
+  100% { transform: translate3d(var(--drift, 0px), 105vh, 0); }
+}
+.santa-fiocco {
+  animation-name: santa-cade;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  filter: blur(0.3px);
+}
+.santa-luci {
+  background:
+    radial-gradient(circle at 20% 15%, hsl(45 90% 60% / 0.18), transparent 35%),
+    radial-gradient(circle at 80% 30%, hsl(30 90% 55% / 0.14), transparent 40%),
+    radial-gradient(circle at 50% 100%, hsl(45 90% 60% / 0.12), transparent 45%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .santa-fiocco { animation: none; display: none; }
+}
