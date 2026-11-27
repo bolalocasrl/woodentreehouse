@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import imgLogo from "@/assets/images/logo-nero.png";
-import { decodifica } from "@/lib/secret-santa";
+import { decodifica, type Biglietto, type Gruppo } from "@/lib/secret-santa";
 import { Neve, SfondoCasetta, useNoIndex } from "@/components/secret-santa/Atmosfera";
 
 // Il link personale arriva come /secretsanta#k=XXXX
@@ -21,37 +21,31 @@ function formattaData(d?: string) {
 
 type Fase = "chiuso" | "apertura" | "aperto";
 
+function leggi(k: string) {
+  try {
+    return localStorage.getItem(k);
+  } catch {
+    return null;
+  }
+}
+function scrivi(k: string, v: string) {
+  try {
+    localStorage.setItem(k, v);
+  } catch {
+    /* niente memoria? pazienza */
+  }
+}
+
 export default function SecretSanta() {
   useNoIndex();
   const [token, setToken] = useState(leggiToken);
-  const biglietto = useMemo(() => (token ? decodifica(token) : null), [token]);
-  const chiaveMemoria = `wth-santa-${token.slice(0, 24)}`;
-
-  const [fase, setFase] = useState<Fase>(() => {
-    try {
-      return localStorage.getItem(chiaveMemoria) ? "aperto" : "chiuso";
-    } catch {
-      return "chiuso";
-    }
-  });
+  const dato = useMemo(() => (token ? decodifica(token) : null), [token]);
 
   useEffect(() => {
     const onHash = () => setToken(leggiToken());
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
-
-  const apri = () => {
-    setFase("apertura");
-    setTimeout(() => {
-      setFase("aperto");
-      try {
-        localStorage.setItem(chiaveMemoria, "1");
-      } catch {
-        /* niente memoria? pazienza, il link funziona lo stesso */
-      }
-    }, 1600);
-  };
 
   return (
     <div className="relative min-h-[100svh] text-brand-offwhite font-sans overflow-hidden selection:bg-brand-yellow selection:text-brand-smoke">
@@ -63,57 +57,144 @@ export default function SecretSanta() {
       </header>
 
       <main className="relative z-20 flex flex-col items-center justify-center px-6 text-center min-h-[calc(100svh-8rem)] pb-16">
-        {!biglietto ? (
+        {!dato ? (
           <LinkNonValido />
+        ) : "m" in dato ? (
+          <LinkGruppo key={token} gruppo={dato} />
         ) : (
-          <>
-            <motion.p
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className="text-[11px] md:text-xs uppercase tracking-[0.35em] text-brand-yellow mb-4"
-            >
-              Secret Santa della casetta · {new Date().getFullYear()}
-            </motion.p>
-            <motion.h1
-              initial={{ opacity: 0, y: 14 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.1 }}
-              className="font-serif text-5xl md:text-7xl text-brand-offwhite leading-none mb-3"
-            >
-              Ciao {biglietto.n}
-            </motion.h1>
-
-            <AnimatePresence mode="wait">
-              {fase !== "aperto" ? (
-                <motion.div
-                  key="regalo"
-                  exit={{ opacity: 0, scale: 0.9 }}
-                  className="flex flex-col items-center"
-                >
-                  <p className="text-brand-offwhite/80 max-w-xs mb-10">
-                    Dentro questo pacco c'è il nome della persona a cui farai il regalo. Solo tu puoi vederlo.
-                  </p>
-                  <Regalo inApertura={fase === "apertura"} onClick={fase === "chiuso" ? apri : undefined} />
-                  <button
-                    onClick={apri}
-                    disabled={fase !== "chiuso"}
-                    className="mt-10 bg-brand-yellow text-brand-smoke uppercase tracking-widest text-sm font-bold px-8 py-4 shadow-[0_10px_40px_-10px_hsl(45_90%_60%/0.8)] hover:bg-brand-offwhite transition-colors disabled:opacity-60"
-                  >
-                    {fase === "chiuso" ? "Apri il regalo" : "Si apre…"}
-                  </button>
-                </motion.div>
-              ) : (
-                <Risultato key="risultato" biglietto={biglietto} />
-              )}
-            </AnimatePresence>
-          </>
+          <Scarta key={token} biglietto={dato} chiave={`wth-santa-${token.slice(0, 24)}`} />
         )}
       </main>
     </div>
   );
 }
 
-function Risultato({ biglietto }: { biglietto: NonNullable<ReturnType<typeof decodifica>> }) {
+// Link unico del gruppo: scegli il tuo nome (una volta sola su questo telefono)
+function LinkGruppo({ gruppo }: { gruppo: Gruppo }) {
+  const chiave = `wth-santa-g-${gruppo.g}`;
+  const [io, setIo] = useState<string | null>(() => leggi(chiave));
+  const [scelta, setScelta] = useState<string | null>(null);
+
+  const mappa = new Map(gruppo.m);
+  if (io && mappa.has(io)) {
+    return (
+      <Scarta
+        biglietto={{ n: io, t: mappa.get(io)!, b: gruppo.b, d: gruppo.d, g: gruppo.g }}
+        chiave={`${chiave}-aperto`}
+      />
+    );
+  }
+
+  const nomi = gruppo.m.map(([n]) => n);
+
+  return (
+    <div className="w-full max-w-md">
+      <p className="text-[11px] md:text-xs uppercase tracking-[0.35em] text-brand-yellow mb-4">
+        Secret Santa della casetta · {new Date().getFullYear()}
+      </p>
+      <AnimatePresence mode="wait">
+        {!scelta ? (
+          <motion.div key="lista" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            <h1 className="font-serif text-5xl md:text-6xl text-brand-offwhite leading-none mb-4">Chi sei?</h1>
+            <p className="text-brand-offwhite/80 mb-8">
+              Tocca il tuo nome. Scegli bene: puoi farlo una volta sola.
+            </p>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {nomi.map((n) => (
+                <button
+                  key={n}
+                  onClick={() => setScelta(n)}
+                  className="border border-brand-offwhite/35 bg-brand-smoke/25 backdrop-blur-sm py-4 text-lg font-medium hover:border-brand-yellow hover:text-brand-yellow transition-colors"
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </motion.div>
+        ) : (
+          <motion.div key="conferma" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
+            <h1 className="font-serif text-5xl md:text-6xl text-brand-offwhite leading-none mb-4">Sei {scelta}?</h1>
+            <p className="text-brand-offwhite/80 mb-10">
+              Da questo momento su questo telefono vedrai solo il tuo Secret Santa.
+            </p>
+            <div className="flex flex-col gap-3 max-w-xs mx-auto">
+              <button
+                onClick={() => {
+                  scrivi(chiave, scelta);
+                  setIo(scelta);
+                }}
+                className="bg-brand-yellow text-brand-smoke uppercase tracking-widest text-sm font-bold px-8 py-4 hover:bg-brand-offwhite transition-colors"
+              >
+                Sì, sono io
+              </button>
+              <button
+                onClick={() => setScelta(null)}
+                className="text-sm uppercase tracking-widest text-brand-offwhite/70 py-3 hover:text-brand-offwhite"
+              >
+                No, torna indietro
+              </button>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+function Scarta({ biglietto, chiave }: { biglietto: Biglietto; chiave: string }) {
+  const [fase, setFase] = useState<Fase>(() => (leggi(chiave) ? "aperto" : "chiuso"));
+
+  const apri = () => {
+    if (fase !== "chiuso") return;
+    setFase("apertura");
+    setTimeout(() => {
+      setFase("aperto");
+      scrivi(chiave, "1");
+    }, 1600);
+  };
+
+  return (
+    <>
+      <motion.p
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="text-[11px] md:text-xs uppercase tracking-[0.35em] text-brand-yellow mb-4"
+      >
+        Secret Santa della casetta · {new Date().getFullYear()}
+      </motion.p>
+      <motion.h1
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ delay: 0.1 }}
+        className="font-serif text-5xl md:text-7xl text-brand-offwhite leading-none mb-3"
+      >
+        Ciao {biglietto.n}
+      </motion.h1>
+
+      <AnimatePresence mode="wait">
+        {fase !== "aperto" ? (
+          <motion.div key="regalo" exit={{ opacity: 0, scale: 0.9 }} className="flex flex-col items-center">
+            <p className="text-brand-offwhite/80 max-w-xs mb-10">
+              Dentro questo pacco c'è il nome della persona a cui farai il regalo. Solo tu puoi vederlo.
+            </p>
+            <Regalo inApertura={fase === "apertura"} onClick={apri} />
+            <button
+              onClick={apri}
+              disabled={fase !== "chiuso"}
+              className="mt-10 bg-brand-yellow text-brand-smoke uppercase tracking-widest text-sm font-bold px-8 py-4 shadow-[0_10px_40px_-10px_hsl(45_90%_60%/0.8)] hover:bg-brand-offwhite transition-colors disabled:opacity-60"
+            >
+              {fase === "chiuso" ? "Apri il regalo" : "Si apre…"}
+            </button>
+          </motion.div>
+        ) : (
+          <Risultato key="risultato" biglietto={biglietto} />
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+function Risultato({ biglietto }: { biglietto: Biglietto }) {
   const data = formattaData(biglietto.d);
   return (
     <motion.div
@@ -210,7 +291,7 @@ function LinkNonValido() {
       <p className="text-[11px] uppercase tracking-[0.35em] text-brand-yellow mb-4">Secret Santa della casetta</p>
       <h1 className="font-serif text-4xl md:text-5xl text-brand-offwhite mb-4">Ehi, chi sei?</h1>
       <p className="text-brand-offwhite/80">
-        Per scoprire a chi fai il regalo ti serve il tuo link personale. Chiedilo a chi organizza.
+        Per scoprire a chi fai il regalo ti serve il link del Secret Santa. Chiedilo a chi organizza.
       </p>
     </div>
   );

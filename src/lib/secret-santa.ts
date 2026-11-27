@@ -10,6 +10,14 @@ export type Biglietto = {
   g: string; // id dell'estrazione
 };
 
+// Link unico per tutto il gruppo: contiene l'intera estrazione (codificata)
+export type Gruppo = {
+  m: [string, string][]; // [chi, a chi regala]
+  b?: string;
+  d?: string;
+  g: string;
+};
+
 export type CoppiaFissa = [string, string];
 
 // Nomi e regola di partenza (si possono cambiare dalla pagina admin)
@@ -49,16 +57,17 @@ function xor(bytes: Uint8Array) {
   return bytes.map((b, i) => b ^ k[i % k.length] ^ ((i * 31) & 0xff));
 }
 
-export function codifica(b: Biglietto): string {
+export function codifica(b: Biglietto | Gruppo): string {
   const json = JSON.stringify(b);
   return toBase64Url(xor(new TextEncoder().encode(json)));
 }
 
-export function decodifica(token: string): Biglietto | null {
+export function decodifica(token: string): Biglietto | Gruppo | null {
   try {
     const json = new TextDecoder().decode(xor(fromBase64Url(token)));
     const b = JSON.parse(json);
     if (typeof b?.n === "string" && typeof b?.t === "string") return b as Biglietto;
+    if (Array.isArray(b?.m)) return b as Gruppo;
     return null;
   } catch {
     return null;

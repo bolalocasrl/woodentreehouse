@@ -30,6 +30,8 @@ export default function SecretSantaAdmin() {
   const [data, setData] = useState("");
   const [errore, setErrore] = useState("");
   const [links, setLinks] = useState<Link[]>([]);
+  const [linkGruppo, setLinkGruppo] = useState("");
+  const [mostraPersonali, setMostraPersonali] = useState(false);
   const [copiato, setCopiato] = useState<string | null>(null);
 
   const nomi = testoNomi
@@ -54,6 +56,8 @@ export default function SecretSantaAdmin() {
       const mappa = estrai(nomi, coppie);
       const g = nuovoIdEstrazione();
       const base = `${window.location.origin}/secretsanta#k=`;
+      const extra = { ...(budget.trim() ? { b: budget.trim() } : {}), ...(data ? { d: data } : {}) };
+      setLinkGruppo(base + codifica({ m: nomi.map((n) => [n, mappa.get(n)!] as [string, string]), g, ...extra }));
       setLinks(
         nomi.map((n) => ({
           nome: n,
@@ -63,13 +67,13 @@ export default function SecretSantaAdmin() {
               n,
               t: mappa.get(n)!,
               g,
-              ...(budget.trim() ? { b: budget.trim() } : {}),
-              ...(data ? { d: data } : {}),
+              ...extra,
             }),
         })),
       );
     } catch (e) {
       setLinks([]);
+      setLinkGruppo("");
       setErrore(e instanceof Error ? e.message : "Qualcosa è andato storto.");
     }
   };
@@ -86,6 +90,9 @@ export default function SecretSantaAdmin() {
 
   const messaggio = (l: Link) =>
     `🎄 Ciao ${l.nome}! Ecco il tuo Secret Santa della casetta. Apri il link, scarta il regalo e fai lo screenshot (non girarlo a nessuno!):\n${l.url}`;
+
+  const messaggioGruppo = () =>
+    `🎄 SECRET SANTA DELLA CASETTA 🎁\nAprite il link, scegliete il VOSTRO nome (solo il vostro, una volta sola!), scartate il regalo e fate lo screenshot. Acqua in bocca 🤫\n${linkGruppo}`;
 
   return (
     <div className="relative min-h-[100svh] bg-brand-forest text-brand-offwhite font-sans">
@@ -122,7 +129,7 @@ export default function SecretSantaAdmin() {
           <>
             <h1 className="font-serif text-4xl md:text-5xl text-brand-offwhite mb-2">Prepara l'estrazione</h1>
             <p className="text-brand-offwhite/70 mb-10">
-              Inserisci i partecipanti e premi “Genera”. Gli abbinamenti non vengono mostrati qui, così puoi giocare anche tu.
+              Inserisci i partecipanti e premi “Fai l’estrazione”. Gli abbinamenti non vengono mostrati qui, così puoi giocare anche tu.
             </p>
 
             <div className="space-y-8">
@@ -206,38 +213,66 @@ export default function SecretSantaAdmin() {
                 onClick={genera}
                 className="w-full bg-brand-yellow text-brand-smoke uppercase tracking-widest text-sm font-bold py-4 hover:bg-brand-offwhite transition-colors"
               >
-                {links.length ? "Rigenera (nuovo sorteggio)" : "Genera i link"}
+                {links.length ? "Rigenera (nuovo sorteggio)" : "Fai l’estrazione"}
               </button>
             </div>
 
-            {links.length > 0 && (
+            {linkGruppo && links.length > 0 && (
               <section className="mt-12">
-                <h2 className="font-serif text-3xl text-brand-offwhite mb-2">I link personali</h2>
-                <p className="text-brand-offwhite/70 text-sm mb-6">
-                  Manda a ognuno solo il suo, in privato. Se rigeneri, devi rimandarli tutti: i vecchi mostrerebbero il sorteggio precedente.
+                <h2 className="font-serif text-3xl text-brand-offwhite mb-2">Il link per il gruppo</h2>
+                <p className="text-brand-offwhite/70 text-sm mb-5">
+                  Mandalo nel gruppo WhatsApp. Ognuno sceglie il suo nome, scarta il regalo e da quel telefono vede solo il suo.
+                  Se rigeneri, rimandalo: quello vecchio mostrerebbe il sorteggio precedente.
                 </p>
-                <ul className="divide-y divide-brand-offwhite/15 border-y border-brand-offwhite/15">
-                  {links.map((l) => (
-                    <li key={l.nome} className="flex items-center gap-3 py-3">
-                      <span className="flex-1 font-medium text-lg">{l.nome}</span>
-                      <button
-                        onClick={() => copia(l.url, l.nome)}
-                        className="flex items-center gap-1.5 text-xs uppercase tracking-widest border border-brand-offwhite/40 px-3 py-2 hover:border-brand-yellow hover:text-brand-yellow"
-                      >
-                        {copiato === l.nome ? <Check size={14} /> : <Copy size={14} />}
-                        {copiato === l.nome ? "Copiato" : "Copia"}
-                      </button>
-                      <a
-                        href={`https://wa.me/?text=${encodeURIComponent(messaggio(l))}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center gap-1.5 text-xs uppercase tracking-widest bg-brand-offwhite text-brand-smoke px-3 py-2 hover:bg-brand-yellow"
-                      >
-                        <Send size={14} /> WhatsApp
-                      </a>
-                    </li>
-                  ))}
-                </ul>
+                <div className="flex flex-col sm:flex-row gap-3">
+                  <button
+                    onClick={() => copia(linkGruppo, "gruppo")}
+                    className="flex-1 flex items-center justify-center gap-2 uppercase tracking-widest text-sm font-bold border border-brand-offwhite/50 py-4 hover:border-brand-yellow hover:text-brand-yellow"
+                  >
+                    {copiato === "gruppo" ? <Check size={16} /> : <Copy size={16} />}
+                    {copiato === "gruppo" ? "Copiato" : "Copia link"}
+                  </button>
+                  <a
+                    href={`https://wa.me/?text=${encodeURIComponent(messaggioGruppo())}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="flex-1 flex items-center justify-center gap-2 uppercase tracking-widest text-sm font-bold bg-brand-offwhite text-brand-smoke py-4 hover:bg-brand-yellow"
+                  >
+                    <Send size={16} /> Manda su WhatsApp
+                  </a>
+                </div>
+
+                <button
+                  onClick={() => setMostraPersonali((v) => !v)}
+                  className="mt-10 text-xs uppercase tracking-[0.25em] text-brand-offwhite/60 hover:text-brand-yellow"
+                >
+                  {mostraPersonali ? "− Nascondi" : "+ Oppure"} link personali (uno a testa, più sicuri)
+                </button>
+
+                {mostraPersonali && (
+                  <ul className="mt-4 divide-y divide-brand-offwhite/15 border-y border-brand-offwhite/15">
+                    {links.map((l) => (
+                      <li key={l.nome} className="flex items-center gap-3 py-3">
+                        <span className="flex-1 font-medium text-lg">{l.nome}</span>
+                        <button
+                          onClick={() => copia(l.url, l.nome)}
+                          className="flex items-center gap-1.5 text-xs uppercase tracking-widest border border-brand-offwhite/40 px-3 py-2 hover:border-brand-yellow hover:text-brand-yellow"
+                        >
+                          {copiato === l.nome ? <Check size={14} /> : <Copy size={14} />}
+                          {copiato === l.nome ? "Copiato" : "Copia"}
+                        </button>
+                        <a
+                          href={`https://wa.me/?text=${encodeURIComponent(messaggio(l))}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="flex items-center gap-1.5 text-xs uppercase tracking-widest bg-brand-offwhite text-brand-smoke px-3 py-2 hover:bg-brand-yellow"
+                        >
+                          <Send size={14} /> WhatsApp
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </section>
             )}
           </>
