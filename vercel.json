@@ -27,6 +27,15 @@
           "value": "noindex, nofollow"
         }
       ]
+    },
+    {
+      "source": "/propostapreordine",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ]
 }

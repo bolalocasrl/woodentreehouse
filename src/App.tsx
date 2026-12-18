@@ -22,7 +22,7 @@ function Router() {
       <Route path="/galleria/:area" component={GalleriaArea} />
       <Route path="/galleria/:area/:progetto" component={GalleriaArea} />
       <Route path="/privacy-policy" component={PrivacyPolicy} />
-      <Route path="/preordine" component={Preordine} />
+      <Route path="/propostapreordine" component={Preordine} />
       <Route path="/secretsanta" component={SecretSanta} />
       <Route path="/secretsanta/admin" component={SecretSantaAdmin} />
       <Route component={NotFound} />
