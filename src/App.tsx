@@ -10,6 +10,7 @@ import Shop from "@/pages/shop";
 import Galleria from "@/pages/galleria";
 import GalleriaArea from "@/pages/galleria-area";
 import SecretSanta from "@/pages/secret-santa";
+import Preordine from "@/pages/preordine";
 import SecretSantaAdmin from "@/pages/secret-santa-admin";
 
 function Router() {
@@ -21,6 +22,7 @@ function Router() {
       <Route path="/galleria/:area" component={GalleriaArea} />
       <Route path="/galleria/:area/:progetto" component={GalleriaArea} />
       <Route path="/privacy-policy" component={PrivacyPolicy} />
+      <Route path="/preordine" component={Preordine} />
       <Route path="/secretsanta" component={SecretSanta} />
       <Route path="/secretsanta/admin" component={SecretSantaAdmin} />
       <Route component={NotFound} />
