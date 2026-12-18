@@ -2,7 +2,7 @@
 // Le immagini dei mockup stanno in /public/preordine/<capo>-<colore>-<lato>.webp
 
 export type CapoId = "tee" | "felpa";
-export type ColoreId = "sabbia" | "viola" | "charcoal";
+export type ColoreId = "verde" | "cioccolato" | "panna" | "viola" | "charcoal";
 
 export const CAPI: { id: CapoId; nome: string; modello: string; prezzo: string }[] = [
   { id: "tee", nome: "T-shirt", modello: "Gildan Heavy Cotton", prezzo: "— €" },
@@ -18,7 +18,9 @@ export const COLORI: {
   inchiostro: string;
   scuro: boolean; // testo chiaro sopra
 }[] = [
-  { id: "sabbia", nome: "Sabbia", grafica: "azzurra", tessuto: "#D8C9A8", inchiostro: "#6EC8FB", scuro: false },
+  { id: "verde", nome: "Verde bosco", grafica: "gialla", tessuto: "#2E4A3A", inchiostro: "#F5C542", scuro: true },
+  { id: "cioccolato", nome: "Cioccolato", grafica: "gialla", tessuto: "#4A3528", inchiostro: "#F5C542", scuro: true },
+  { id: "panna", nome: "Panna", grafica: "verde bosco", tessuto: "#F1ECDF", inchiostro: "#1B3B2B", scuro: false },
   { id: "viola", nome: "Viola", grafica: "giallo fluo", tessuto: "#C7A6DC", tessutoTee: "#5B3A8E", inchiostro: "#E6FF00", scuro: false },
   { id: "charcoal", nome: "Charcoal", grafica: "avorio", tessuto: "#4A4A4D", inchiostro: "#FFF3CC", scuro: true },
 ];

@@ -21,7 +21,7 @@ const linkFreccia = "group/g inline-flex items-center text-xs font-bold uppercas
 
 // PROPOSTA per il gruppo: il form non invia ancora nulla
 export default function Preordine() {
-  const [colore, setColore] = useState<ColoreId>("charcoal");
+  const [colore, setColore] = useState<ColoreId>("verde");
 
   useEffect(() => {
     const meta = document.createElement("meta");
@@ -106,9 +106,9 @@ function Proposta() {
     ["Lo contattiamo", "Gli scriviamo noi per pagamento e ritiro, quando la stampa è pronta."],
   ];
   const righe = [
-    ["Giulia R.", "Felpa", "Charcoal", "M", "1"],
+    ["Giulia R.", "Felpa", "Verde bosco", "M", "1"],
     ["Marco B.", "T-shirt", "Viola", "L", "2"],
-    ["Sara P.", "T-shirt", "Sabbia", "S", "1"],
+    ["Sara P.", "T-shirt", "Panna", "S", "1"],
   ];
   return (
     <section id="proposta" className="grid grid-cols-1 lg:grid-cols-12 border-b border-brand-smoke/20 bg-brand-yellow text-brand-smoke scroll-mt-16">
@@ -263,7 +263,7 @@ function IColori({ colore, setColore }: { colore: ColoreId; setColore: (c: Color
         <div className="lg:col-span-7">
           <span className={`${occhiello} text-brand-yellow`}>02 — I colori</span>
           <h2 className="text-4xl md:text-6xl font-serif leading-none text-brand-offwhite">
-            Tre colori,
+            Cinque colori,
             <br />
             una grafica
           </h2>
@@ -273,19 +273,19 @@ function IColori({ colore, setColore }: { colore: ColoreId; setColore: (c: Color
           sulla maglietta.
         </p>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 mt-12 border-t border-brand-offwhite/20">
-        {COLORI.map((col, i) => (
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 mt-12 border-t border-brand-offwhite/20">
+        {COLORI.map((col) => (
           <button
             key={col.id}
             onClick={() => {
               setColore(col.id);
               document.getElementById("preordina")?.scrollIntoView({ behavior: "smooth" });
             }}
-            className={`group text-left ${i < COLORI.length - 1 ? "md:border-r border-b md:border-b-0 border-brand-offwhite/20" : ""} ${
+            className={`group text-left border-r border-b border-brand-offwhite/20 ${
               colore === col.id ? "bg-brand-offwhite/5" : ""
             }`}
           >
-            <div className="bg-brand-offwhite m-4 md:m-6 mb-0 md:mb-0 aspect-[4/5] p-6 flex items-center justify-center overflow-hidden">
+            <div className="bg-[#E8E4D8] m-4 md:m-6 mb-0 md:mb-0 aspect-[4/5] p-6 flex items-center justify-center overflow-hidden">
               <img
                 src={mockup("felpa", col.id, "back")}
                 alt={`Felpa ${col.nome}`}
@@ -294,12 +294,10 @@ function IColori({ colore, setColore }: { colore: ColoreId; setColore: (c: Color
             </div>
             <div className="flex items-center justify-between p-4 md:px-6 md:py-5">
               <div>
-                <p className="font-serif text-3xl text-brand-offwhite">{col.nome}</p>
+                <p className="font-serif text-2xl md:text-3xl leading-none text-brand-offwhite">{col.nome}</p>
                 <p className="text-xs font-bold uppercase tracking-widest text-brand-offwhite/70 mt-1">grafica {col.grafica}</p>
               </div>
-              <span className="inline-flex items-center text-xs font-bold uppercase tracking-widest text-brand-yellow">
-                Scegli <ArrowRight className="ml-2 w-4 h-4 transition-transform group-hover:translate-x-1" />
-              </span>
+
             </div>
           </button>
         ))}
@@ -422,7 +420,7 @@ function FormPreordine({ coloreIniziale }: { coloreIniziale: ColoreId }) {
                     onClick={() => setColore(col.id)}
                     aria-label={col.nome}
                     className={`relative w-12 h-12 rounded-full border-2 transition-transform ${
-                      colore === col.id ? "border-brand-forest scale-110" : "border-transparent hover:scale-105"
+                      colore === col.id ? "border-brand-forest scale-110" : "border-brand-smoke/15 hover:scale-105"
                     }`}
                     style={{ backgroundColor: tessuto(capo, col.id) }}
                   >
