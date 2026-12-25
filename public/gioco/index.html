@@ -23,18 +23,24 @@ button:focus-visible,select:focus-visible,textarea:focus-visible,input:focus-vis
 #dilla{min-height:44px;padding:8px 12px 11px;font-size:21px;background:var(--giallo);gap:7px}#dilla svg{width:16px;height:16px}
 #palco{position:relative;background:var(--nero);line-height:0}
 #tela{width:100%;max-height:58svh;object-fit:contain;aspect-ratio:180/190;image-rendering:pixelated;display:block;touch-action:none}
-body:not(.s-prova) #tela{height:46svh;max-height:none;aspect-ratio:auto;object-fit:cover;object-position:50% 60%}body.s-inizio #tela{height:42svh;object-position:50% 25%}
-#palco img{width:100%;height:min(46svh,360px);object-fit:cover;display:block}
+body:not(.s-prova) #tela{height:40svh;max-height:none;aspect-ratio:auto;object-fit:cover;object-position:50% 72%}body.s-inizio #tela{height:24svh;object-position:50% 20%}
+body.s-scheda #tela,body.s-tecnica #tela{height:20svh;object-position:50% 50%}body.s-attesa #tela{height:28svh;object-position:50% 36%}body.s-cantiere #tela{height:27svh;object-position:50% 88%}body.s-missione #tela,body.s-domanda #tela{height:34svh;object-position:50% 36%}body.s-biglietto #tela{height:16svh}
+body.s-cresce #tela{height:min(60svh,480px);object-fit:contain;background:var(--nero)}
+body.s-prova main{height:100vh;height:100svh;position:relative;overflow:hidden}body.s-prova header{z-index:2;position:relative}body.s-prova #palco{flex:1 1 0;min-height:0;position:static}body.s-prova #tela{position:relative;height:100%;max-height:none;aspect-ratio:auto}body.s-prova #sotto{flex:none;padding-bottom:6px}
+.piede{display:flex;align-items:center;gap:10px}.piede p{flex:1;margin:0;font-size:14px;line-height:1.35;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.piede button{flex:none;padding:8px}
+#audio{min-height:44px;width:44px;padding:8px;background:none;box-shadow:none;color:var(--panna);flex:none}#audio svg{width:24px;height:24px}
+body.s-prova #fine{background:rgba(16,36,27,.95);padding-top:80px}#fine .riga{margin-top:10px;flex:none}#fine .riga button{min-width:130px}
+#gira{display:none}
+#palco img{width:100%;height:min(38svh,340px);object-fit:cover;display:block}
 #sotto{padding:16px 16px 20px;flex:1;display:flex;flex-direction:column}
 .riga{display:flex;gap:10px;flex-wrap:wrap;margin-top:auto;padding-top:10px}#sotto>.riga{position:sticky;bottom:0;background:var(--bosco);margin-inline:-16px;padding:10px 16px calc(14px + env(safe-area-inset-bottom));margin-bottom:-20px}.riga>button,.riga>a{flex:1 1 40%}
 #info{font:400 22px/1.15 var(--tit);color:var(--giallo);min-height:21px;margin-bottom:8px}
-body.s-prova:has(#info.lungo) #tela{max-height:30svh}
 #info.lungo{white-space:pre-line;font:15.5px/1.5 Inter,"Helvetica Neue",Arial,sans-serif;color:var(--panna)}
 .lista,.risposte{display:grid;gap:8px;margin-bottom:12px}.lista button{justify-content:space-between;gap:12px;text-align:left}.lista strong{font-weight:400}.lista span{font:14px/1.2 Inter,"Helvetica Neue",Arial,sans-serif;color:#4d4a42;flex:none}.lista .fatto{background:var(--legno);color:#fff}.lista .fatto span{color:#fff}
 .risposte button{justify-content:flex-start;text-align:left}.risposte .si{background:#9fd68a}.risposte .no{background:#e8a08f}button:disabled{cursor:default}
 .cartello{border:3px solid var(--giallo);padding:12px 14px;margin:0 0 12px}.cartello b{font:400 24px/1 var(--tit);color:var(--giallo);display:block;margin-bottom:4px}.cartello p{margin:0}
 .griglia{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}.griglia button{padding:0;min-height:0;aspect-ratio:1;box-shadow:none;overflow:hidden}.griglia img{width:100%;height:100%;object-fit:cover}.griglia span{aspect-ratio:1;display:grid;place-items:center;background:#0003;color:#c9d2c4;font:400 26px/1 var(--tit)}
-.aiutanti .chip span{color:var(--nero)}.aiutanti .chip input:checked+span{background:var(--giallo);color:var(--nero)}
+.aiutanti .chip{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:3px 16px 6px}.aiutanti .chip label{flex:none;position:relative}.aiutanti .chip span{white-space:nowrap;color:var(--nero)}.aiutanti .chip input:checked+span{background:var(--giallo);color:var(--nero)}
 #strada button:disabled{opacity:.62}
 #fine{position:absolute;inset:0;background:rgba(16,36,27,.9);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:20px;line-height:1.45}
 #fine p{max-width:30ch}.tasti{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.tasti:empty{display:none}.tasti button{flex:1 1 28%;min-height:56px}.tasti .ok{flex-basis:44%}
@@ -53,17 +59,20 @@ label,legend{font-weight:600;font-size:15px;display:block;margin:0 0 5px}fieldse
 select,textarea,input[type=text]{width:100%;font:16px/1.4 Inter,"Helvetica Neue",Arial,sans-serif;color:var(--nero);background:#fff;border:2px solid var(--nero);border-radius:0;padding:10px;min-height:46px;margin-bottom:12px}
 textarea{min-height:104px;resize:vertical}
 .chip{display:flex;flex-wrap:wrap;gap:7px}.chip label{font-weight:400;margin:0;cursor:pointer}.chip input{position:absolute;opacity:0}.chip span{display:inline-flex;align-items:center;min-height:44px;padding:6px 12px;background:#ddd8c9}.chip input:checked+span{background:var(--bosco);color:var(--panna)}.chip input:focus-visible+span{outline:3px solid var(--legno)}
-dialog .riga{margin:0}dialog button.lieve{color:var(--nero)}.nota{font-size:14px;color:#4d4a42}.esca{position:absolute;left:-9999px}
+dialog .riga{margin:0 -16px -18px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));position:sticky;bottom:0;background:var(--panna)}dialog button.lieve{color:var(--nero)}.nota{font-size:14px;color:#4d4a42}.esca{position:absolute;left:-9999px}
 #biglietto{width:100%;image-rendering:pixelated;display:block;margin-bottom:12px}
 @media(min-width:760px) and (min-height:640px){main{margin:0 auto}dialog{margin:auto}}
+@media(orientation:landscape) and (max-height:480px) and (min-width:560px) and (pointer:coarse){#gira{display:grid;place-items:center;text-align:center;position:fixed;inset:0;z-index:9;background:var(--bosco);font:400 34px/1.1 var(--tit);padding:20px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style></head>
 <body><main>
 <header><b><span id="titolo">Il gioco della Casetta</span><small id="sottotitolo">Versione beta</small></b>
+<button id="audio" type="button"><svg viewBox="0 0 12 12" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path d="M1 4h2v4H1zM3 3h1v6H3zM4 2h1v8H4zM5 1h1v10H5z"/><path id="onde" d="M7 4h1v4H7zM9 2h1v8H9z"/><path id="croce" d="M7 4h1v1H7zM8 5h1v1H8zM9 6h1v1H9zM10 7h1v1h-1zM10 4h1v1h-1zM9 5h1v1H9zM8 6h1v1H8zM7 7h1v1H7z"/></svg></button>
 <button id="dilla" type="button"><svg viewBox="0 0 8 8" shape-rendering="crispEdges" aria-hidden="true"><path d="M0 0h8v6H4v1H3v1H2V6H0z"/></svg>Dilla tua</button></header>
 <div id="palco"><canvas id="tela" width="180" height="190" aria-label="Scena del gioco"></canvas><img id="foto" alt="" hidden><div id="fine" hidden></div></div>
 <section id="sotto" aria-live="polite"></section>
 </main>
+<div id="gira" role="status">Gira il telefono in verticale per giocare</div>
 <dialog id="voce" aria-labelledby="vt"><form id="modulo" novalidate>
 <h2 id="vt">Dilla tua</h2>
 <p class="dove" id="dove"></p>
@@ -77,5 +86,5 @@ dialog .riga{margin:0}dialog button.lieve{color:var(--nero)}.nota{font-size:14px
 <p class="nota" id="esito" role="status">Nome e commento arrivano a Matte. Serve solo a migliorare il gioco.</p>
 <div class="riga"><button type="button" class="lieve" id="chiudi">Torna al gioco</button><button class="ok" id="invia">Invia</button></div>
 </form></dialog>
-<script src="/gioco/dati.js"></script><script src="/gioco/scena.js"></script><script src="/gioco/prove.js"></script><script src="/gioco/lavori.js"></script><script src="/gioco/storia.js"></script><script src="/gioco/gioco.js"></script>
+<script src="/gioco/suoni.js"></script><script src="/gioco/dati.js"></script><script src="/gioco/scena.js"></script><script src="/gioco/prove.js"></script><script src="/gioco/lavori.js"></script><script src="/gioco/storia.js"></script><script src="/gioco/gioco.js"></script>
 </body></html>
