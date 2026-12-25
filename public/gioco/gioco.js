@@ -1,12 +1,12 @@
 {
-const $ = id => document.getElementById(id), CHIAVE = "wth-gioco-v1", CODA = "wth-gioco-coda";
+const $ = id => document.getElementById(id), CHIAVE = "wth-gioco-v2", CODA = "wth-gioco-coda";
 const leggi = (k,d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const scrivi = (k,v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-const salvato = leggi(CHIAVE, {});
-const st = { fatte:new Set((salvato.fatte||[]).filter(i=>TAPPE.some(t=>t.id===i))), stelle:salvato.stelle||{}, pende:+salvato.pende||0, chi:salvato.chi||"", nome:salvato.nome||"", codice:salvato.codice||"", visto:!!salvato.visto, biglietto:salvato.biglietto||"" };
+const salvato = leggi(CHIAVE, null) || (({ chi, nome, nomeAltro, codice, biglietto }) => ({ chi, nome, nomeAltro, codice, biglietto }))(leggi("wth-gioco-v1", {}));
+const st = { fatte:new Set((salvato.fatte||[]).filter(i=>TAPPE.some(t=>t.id===i))), stelle:salvato.stelle||{}, pende:+salvato.pende||0, chi:salvato.chi||"", nome:salvato.nome||"", codice:salvato.codice||"", punti:+salvato.punti||0, squadra:salvato.squadra||[], stanchi:salvato.stanchi||[], volte:salvato.volte||{}, p:salvato.p||{}, viste:+salvato.viste||0, biglietto:salvato.biglietto||"" };
 const salva = () => scrivi(CHIAVE, { ...st, fatte:[...st.fatte] });
 const tela = $("tela"), g = tela.getContext("2d"); g.imageSmoothingEnabled = false;
-let schermo = "inizio", tappa = null, prova = null, finita = false, aiuto = 1, cadute = 0, ultimaInfo = "", t = 0, disegna = null;
+let schermo = "inizio", tappa = null, prova = null, finita = false, cadute = 0, nomeGioco = "", ultimaInfo = "", t = 0, disegna = null;
 
 /* ---------- pezzi di pagina ---------- */
 const nodo = (tag, testo, cls) => { const e = document.createElement(tag); if (testo != null) e.textContent = testo; if (cls) e.className = cls; return e; };
@@ -20,56 +20,119 @@ function pagina(nome, tit, sub, ...figli) {
 const prossima = () => TAPPE.find(x => !st.fatte.has(x.id));
 const invito = (domanda) => { const d = nodo("div", null, "chiedi"); d.append(nodo("p", domanda), bott("Racconta com'è andata", () => apri(domanda))); return d; };
 
+/* ---------- progressi ----------
+   st.p[tappa] = { l:[lavori finiti], m:missione fatta, g:guaio passato, w:attesa vista, t:turno della prova, q:domanda fatta } */
+const stato = x => st.p[x.id] ||= { l:[], m:false, g:false, w:false, t:0, q:false };
+const passi = x => { if (st.fatte.has(x.id)) return 1; const s = stato(x), turni = TURNI[x.prova][0], tot = LISTA[x.id].length + 1 + (GUAI[x.id] ? 1 : 0) + turni; return (s.l.length + s.m + (GUAI[x.id] ? +s.g : 0) + s.t) / (tot + .5); };
+const percento = () => Math.floor(TAPPE.reduce((s,x) => s + passi(x), 0) / TAPPE.length * 100);
+const FOTO_OGNI = 4, foto = () => Math.min(ALBUM.length, Math.floor(st.punti / FOTO_OGNI));
+const urlFoto = f => G + f + "-800.webp";
+
 function inizio() {
   pagina("inizio", "Il gioco della Casetta", "Versione beta",
     nodo("h1", "Costruisci la Casetta"),
-    nodo("p", "Dodici prove, dal 2012 a oggi. Ogni pezzo che monti resta, errori compresi. Alla fine ti aspetta il biglietto per la prossima festa."),
+    nodo("p", "Dodici tappe, dal 2012 a oggi. Procurati il materiale, dai una mano agli amici, monta tutto. Alla fine ti aspetta il biglietto per la prossima festa."),
+    nodo("p", "Dura un paio d'ore. Puoi fermarti quando vuoi: riprendi da dove eri, su questo telefono.", "piano"),
     nodo("p", "È una beta: Matte non sa tutto, e qualcosa sarà sbagliato. Se c'eri, o hai un aneddoto, tocca «Dilla tua» in alto. Il gioco sa già in che punto sei, quindi scrivi pure «qui metterei...».", "piano"),
-    riga(bott(st.fatte.size ? "Continua" : "Inizia", () => { st.visto = true; salva(); giardinoP(); }, "ok")));
+    riga(bott(Object.keys(st.p).length || st.fatte.size ? "Continua" : "Inizia", () => { salva(); giardinoP(); }, "ok")));
   disegna = () => giardino(g, st, t);
 }
 function giardinoP() {
-  tappa = null; const p = prossima(), s = nodo("nav"); s.id = "strada"; s.setAttribute("aria-label", "Tappe");
-  TAPPE.forEach(x => { const f = st.fatte.has(x.id), b = bott(x.anno, () => imprevisto(x), f ? "fatta" : x === p ? "ora" : x.via); b.append(nodo("span", x.titolo)); s.append(b); });
-  pagina("giardino", "Il giardino di Giova", `${st.fatte.size} tappe su ${TAPPE.length}`, s,
+  tappa = null; nomeGioco = ""; const p = prossima(), s = nodo("nav"); s.id = "strada"; s.setAttribute("aria-label", "Tappe");
+  TAPPE.forEach(x => { const f = st.fatte.has(x.id), ora = x === p, b = bott(x.anno, () => f ? (tappa = x, ricordo()) : cantiere(x), f ? "fatta" : ora ? "ora" : x.via); b.append(nodo("span", x.titolo)); if (!f && !ora) { b.disabled = true; b.setAttribute("aria-label", `${x.anno}, ${x.titolo}, ancora chiusa`); } s.append(b); });
+  const nuove = foto() - st.viste;
+  pagina("giardino", "Il giardino di Giova", `Casetta costruita al ${percento()}%`, s,
     nodo("h2", p ? `${p.anno}, ${p.titolo.toLowerCase()}` : "La Casetta è finita"),
     nodo("p", p ? p.missione : "Dal primo asse al ritorno in piazza: hai costruito tutto. Il biglietto è tuo."),
-    st.pende && !st.fatte.has("cantiere") && st.fatte.has("base") ? nodo("p", "La Casetta pende un po': è la base del 2012. Si sistema col grande cantiere.", "piano") : nodo("p", "Nella beta puoi aprire qualsiasi tappa, anche fuori ordine.", "piano"),
-    riga(p ? bott("Costruisci", () => imprevisto(p), "ok") : bott("Prendi il biglietto", biglietto, "ok")));
+    st.pende && !st.fatte.has("cantiere") ? nodo("p", "La Casetta pende un po': è la base del 2012. Si sistema col grande cantiere.", "piano") : "",
+    riga(bott(nuove > 0 ? `Album: ${nuove} ${nuove === 1 ? "nuova" : "nuove"}` : "Album", album), p ? bott("Al cantiere", () => cantiere(p), "ok") : bott("Prendi il biglietto", biglietto, "ok")));
   s.querySelector(".ora")?.scrollIntoView({ inline:"center", block:"nearest" });
   disegna = () => giardino(g, st, t);
 }
-function imprevisto(x) {
-  tappa = x; aiuto = 1; cadute = 0; const e = IMPREVISTI[x.id];
-  if (!e || st.fatte.has(x.id)) return tecnica();
-  const scelta = o => { aiuto = o[1]; pagina("imprevisto", "Imprevisto", `${x.anno}, ${x.titolo}`, nodo("h2", o[1] > 1 ? "Ben fatto" : "Pazienza"), nodo("p", o[2]), nodo("p", o[1] > 1 ? "La prossima prova sarà un po' più facile." : "La prossima prova sarà un po' più difficile.", "piano"), invito(`Questo l'abbiamo inventato. Un imprevisto vero con ${e.chi}?`), riga(bott("Avanti", tecnica, "ok"))); disegna = d; };
-  const d = () => { giardino(g, st, t); g.fillStyle = "rgba(16,36,27,.72)"; g.fillRect(0,0,W,H); disco(g, C.giallo, 90, 92, 58); persona(g, 90, 146, e.chi, t, 5); };
-  pagina("imprevisto", "Imprevisto", `${x.anno}, ${x.titolo}`, nodo("h2", "Imprevisto!"), nodo("p", e.testo), riga(bott(e.a[0], () => scelta(e.a)), bott(e.b[0], () => scelta(e.b)))); disegna = d;
+const cumuli = x => { const s = stato(x); s.l.forEach((_, i) => { assi(g, 118 + i*14, 172 - i*3, 24, 5, 4); assi(g, 120 + i*14, 167 - i*3, 20, 5, 4); }); };
+function cantiere(x) {
+  tappa = x; nomeGioco = ""; const s = stato(x), l = LISTA[x.id], ul = nodo("div", null, "lista");
+  if (s.l.length >= 1 && !s.m) return missione();
+  if (s.l.length === l.length && GUAI[x.id] && !s.g) return guaio();
+  l.forEach((o, i) => { const f = s.l.includes(i), b = bott("", () => preparaLavoro(i), f ? "fatto" : ""); b.append(nodo("strong", o.t), nodo("span", f ? "Fatto" : NOMI_GIOCHI[o.g])); b.disabled = f; ul.append(b); });
+  const pronti = s.l.length === l.length;
+  pagina("cantiere", `${x.anno}, ${x.titolo}`, `Cantiere. Casetta al ${percento()}%`, nodo("h2", pronti ? "C'è tutto, si costruisce" : "Cosa serve"), pronti ? nodo("p", x.missione) : nodo("p", s.l.length ? "Scegli il prossimo lavoro." : "Prima di costruire bisogna procurarsi il materiale. Scegli da dove iniziare.", "piano"), ul,
+    riga(bott("Giardino", giardinoP), pronti ? bott("Costruisci", () => s.w ? tecnica() : attesa(), "ok") : bott("Avanti", () => preparaLavoro(l.findIndex((_, i) => !s.l.includes(i))), "ok")));
+  disegna = () => { giardino(g, st, t); cumuli(x); };
+}
+const sipario = (chi, k = 5) => () => { giardino(g, st, t); g.fillStyle = "rgba(16,36,27,.72)"; g.fillRect(0,0,W,H); disco(g, C.giallo, 90, 92, 58); persona(g, 90, 146, chi, t, k); };
+
+/* Scheda prima di un gioco secondario: spiega, e fa scegliere chi ti aiuta */
+function scheda({ gioco, v, titolo, testo, d = 1, sub, indietro, fatto }) {
+  nomeGioco = NOMI_GIOCHI[gioco]; let chi = "", scelto = false; const l = Math.min(4, 1 + Math.floor((st.volte[gioco] || 0))), liberi = st.squadra.filter(n => !st.stanchi.includes(n)), box = nodo("div", null, "tecnica"); box.append(nodo("b", nomeGioco), nodo("p", COME_GIOCHI[gioco]));
+  const figli = [nodo("h2", titolo), nodo("p", testo), box];
+  if (liberi.length) { const f = nodo("fieldset", null, "aiutanti"), c = nodo("div", null, "chip"); f.append(nodo("legend", "Ti fai aiutare? Ognuno può farlo una volta per tappa.")); [["", "Faccio da solo"], ...liberi.sort((p,q) => BRAVI[q].includes(gioco) - BRAVI[p].includes(gioco)).map(n => [n, BRAVI[n].includes(gioco) ? `${n}, è il suo` : n])].forEach(([val, tx], i) => { const e = nodo("label"), r = nodo("input"); r.type = "radio"; r.name = "aiuto"; r.checked = !i; r.onchange = () => chi = val; e.append(r, nodo("span", tx)); c.append(e); }); f.append(c); figli.push(f); }
+  pagina("scheda", titolo, sub, ...figli, riga(bott("Indietro", indietro), bott("Via!", () => {
+    if (chi && !scelto) { scelto = true; st.stanchi.push(chi); d *= BRAVI[chi].includes(gioco) ? 1.35 : 1.12; salva(); }
+    avvia({ crea:a => LAVORI[gioco]({ ...a, l, v }), titolo, sub:nomeGioco + (chi ? `, con ${chi}` : ""), come:COME_GIOCHI[gioco], d, fatto:q => { st.volte[gioco] = (st.volte[gioco] || 0) + 1; st.punti += q; salva(); fatto(q); } }); }, "ok")));
+  const vista = LAVORI[gioco]({ vinci(){}, perdi(){}, d:1, l, v }); disegna = () => { g.save(); vista.draw(g, t); g.restore(); g.fillStyle = "rgba(16,36,27,.35)"; g.fillRect(0,0,W,H); };
+}
+function preparaLavoro(i) {
+  const x = tappa, o = LISTA[x.id][i];
+  scheda({ gioco:o.g, v:o.v, titolo:o.t, testo:o.s, sub:`${x.anno}, ${x.titolo}`, indietro:() => cantiere(x), fatto:() => { const s = stato(x); if (!s.l.includes(i)) s.l.push(i); salva(); cantiere(x); } });
+}
+function missione() {
+  const x = tappa, m = MISSIONI[x.id], s = stato(x); nomeGioco = m.t;
+  const via = o => scheda({ gioco:o[1], v:o[2], titolo:m.t, testo:o[0] + ".", sub:`Missione di ${m.chi}`, indietro:missione, fatto:() => { s.m = true; if (!st.squadra.includes(m.chi)) st.squadra.push(m.chi); salva();
+    pagina("missione", m.t, `Missione di ${m.chi}`, nodo("h2", `${m.chi} è dei vostri`), nodo("p", o[3]), nodo("p", `Da adesso può aiutarti, una volta per tappa. Il suo forte: ${BRAVI[m.chi].map(k => NOMI_GIOCHI[k].toLowerCase()).join(" e ")}.`, "piano"), invito(`Questa l'abbiamo inventata. Un aneddoto vero con ${m.chi}?`), riga(bott("Torna al cantiere", () => cantiere(x), "ok"))); disegna = sipario(m.chi); } });
+  pagina("missione", m.t, `${x.anno}, ${x.titolo}`, nodo("h2", "Imprevisto!"), nodo("p", m.testo), riga(bott(m.a[0], () => via(m.a)), bott(m.b[0], () => via(m.b)))); disegna = sipario(m.chi);
+}
+function guaio() {
+  const x = tappa, e = GUAI[x.id], s = stato(x), storta = e.storta && st.pende;
+  scheda({ gioco:"gocce", titolo:e.t, testo:e.testo + (storta ? " " + e.storta : ""), d:storta ? .85 : 1, sub:`${x.anno}, ${x.titolo}`, indietro:giardinoP, fatto:() => { s.g = true; salva(); cantiere(x); } });
+}
+/* Cartello delle attese: nella versione finale il tempo sarà vero */
+function attesa() {
+  const x = tappa, s = stato(x), [ore, tit, perche] = ATTESE[x.id], box = nodo("div", null, "cartello");
+  box.append(nodo("b", "Nella beta non si aspetta"), nodo("p", `Nella versione finale qui passeranno ${ore} ore vere. Potrai chiudere il gioco, e una notifica ti avviserà quando è pronto.`));
+  pagina("attesa", `${x.anno}, ${x.titolo}`, "Attesa", nodo("h2", tit), nodo("p", perche), box, invito("Aspetteresti davvero? Quanto è troppo?"), riga(bott("Salta l'attesa", () => { s.w = true; salva(); tecnica(); }, "ok")));
+  disegna = () => { const n = (t*.25) % 2; g.save(); giardino(g, st, t); cumuli(x); g.restore(); g.fillStyle = `rgba(16,24,48,${.65*(n<1?n:2-n)})`; g.fillRect(0,0,W,H); disco(g, C.nero, 90, 84, 25); disco(g, C.panna, 90, 84, 22); const a = t*1.6; linea(g, C.nero, 90, 84, 90+Math.sin(a)*17, 84-Math.cos(a)*17, 2); linea(g, C.rosso, 90, 84, 90+Math.sin(a/12)*11, 84-Math.cos(a/12)*11, 3); };
 }
 function tecnica() {
-  const x = tappa, box = nodo("div", null, "tecnica"); box.append(nodo("b", "Come si fa"), nodo("p", x.tecnica));
-  pagina("tecnica", `${x.anno}, ${x.titolo}`, "Prima di iniziare", nodo("h2", x.missione), box, nodo("p", x.come), riga(bott("Indietro", giardinoP), bott("Via!", gioca, "ok")));
+  const x = tappa, s = stato(x), T = TURNI[x.prova], box = nodo("div", null, "tecnica"); nomeGioco = "la costruzione"; cadute = 0; box.append(nodo("b", "Come si fa"), nodo("p", x.tecnica));
+  pagina("tecnica", `${x.anno}, ${x.titolo}`, T[0] > 1 ? `Turno ${s.t+1} di ${T[0]}: ${T[s.t+1].toLowerCase()}` : "Prima di iniziare", nodo("h2", T[0] > 1 && s.t ? T[s.t+1] : x.missione), box, nodo("p", x.come), riga(bott("Indietro", () => cantiere(x)), bott("Via!", costruisci, "ok")));
   const vista = PROVE[x.prova]({ vinci(){}, perdi(){}, d:1 }); disegna = () => { g.save(); vista.draw(g, t); g.restore(); g.fillStyle = "rgba(16,36,27,.35)"; g.fillRect(0,0,W,H); };
 }
-function gioca() {
-  const x = tappa; finita = false; let vecchi = "";
-  const info = nodo("div"); info.id = "info"; const tasti = nodo("div", null, "tasti");
-  pagina("prova", `${x.anno}, ${x.titolo}`, "La prova", info, tasti, nodo("p", x.come, "piano")); tasti.style.marginBottom = "12px";
-  const fine = (tit, frase, ...b) => { finita = true; const f = $("fine"); f.replaceChildren(nodo("h2", tit), nodo("p", frase), ...b); f.hidden = false; };
-  prova = PROVE[x.prova]({ d: aiuto * (1 + cadute * .12),
-    vinci(q, frase, dati) { if (finita) return; st.fatte.add(x.id); st.stelle[x.id] = Math.max(q, st.stelle[x.id] || 0); if (dati && "pende" in dati) st.pende = dati.pende; salva(); fine("Fatto!", frase, stelle(q), riga(bott("Avanti", ricordo, "ok"))); },
-    perdi(frase) { if (finita) return; cadute++; const r = riga(bott("Riprova", gioca, "ok")); if (cadute >= 2) r.append(bott("Salta la prova", () => { st.fatte.add(x.id); salva(); ricordo(); })); fine("Da rifare", frase, r); } });
-  prova.sincronizza = () => { const i = prova.info(); if (i !== ultimaInfo) info.textContent = ultimaInfo = i;
-    const k = prova.tasti.map(b => b.t).join("|"); if (k !== vecchi) { vecchi = k; tasti.replaceChildren(...prova.tasti.map(b => { const e = nodo("button", b.t, b.ok ? "ok" : ""); e.type = "button";
-      e.onpointerdown = ev => { ev.preventDefault(); try { e.setPointerCapture(ev.pointerId); } catch {} if (!finita) b.giu?.(); }; e.onpointerup = e.onpointercancel = () => b.su?.();
-      e.onkeydown = ev => { if ((ev.key === "Enter" || ev.key === " ") ) { ev.preventDefault(); ev.stopPropagation(); if (!ev.repeat && !finita) b.giu?.(); } }; e.onkeyup = ev => { if (ev.key === "Enter" || ev.key === " ") b.su?.(); }; e.oncontextmenu = ev => ev.preventDefault(); return e; })); } };
-  ultimaInfo = ""; prova.sincronizza();
-  disegna = () => { g.save(); prova.draw(g, t); g.restore(); };
+function costruisci() {
+  const x = tappa, s = stato(x), T = TURNI[x.prova];
+  avvia({ crea:PROVE[x.prova], titolo:`${x.anno}, ${x.titolo}`, sub:T[0] > 1 ? T[s.t+1] : "La costruzione", come:x.come, d:1.08 - s.t*.08, fatto:(q, dati) => { if (dati && "pende" in dati && Math.abs(dati.pende) > Math.abs(s.t ? st.pende : 0)) st.pende = dati.pende; else if (dati && "pende" in dati && !s.t) st.pende = 0; st.punti += q; st.stelle[x.id] = Math.max(st.stelle[x.id] || 0, q); s.t++; salva(); s.t >= T[0] ? domanda() : tecnica(); } });
+}
+function avvia(o) {
+  finita = false; cadute = 0; const via = () => {
+    finita = false; let vecchi = ""; const info = nodo("div"); info.id = "info"; const tasti = nodo("div", null, "tasti");
+    pagina("prova", o.titolo, o.sub, info, tasti, nodo("p", o.come, "piano"));
+    const fine = (tit, frase, ...b) => { finita = true; const f = $("fine"); f.replaceChildren(nodo("h2", tit), nodo("p", frase), ...b); f.hidden = false; };
+    prova = o.crea({ d:o.d * (1 + cadute * .15),
+      vinci(q, frase, dati) { if (!finita) fine("Fatto!", frase, stelle(q), riga(bott("Avanti", () => o.fatto(q, dati), "ok"))); },
+      perdi(frase) { if (finita) return; cadute++; const r = riga(bott("Riprova", via, "ok")); if (cadute >= 2) r.append(bott("Salta", () => o.fatto(0))); fine("Da rifare", frase, r); } });
+    prova.sincronizza = () => { const i = prova.info(); if (i !== ultimaInfo) { info.textContent = ultimaInfo = i; if (i.includes("\n")) info.className = "lungo"; }
+      const lt = prova.tasti, k = lt.map(b => b.t).join("|"); if (k !== vecchi) { vecchi = k; tasti.replaceChildren(...lt.map(b => { const e = nodo("button", b.t, b.ok ? "ok" : ""); e.type = "button";
+        e.onpointerdown = ev => { ev.preventDefault(); try { e.setPointerCapture(ev.pointerId); } catch {} if (attiva()) b.giu?.(); }; e.onpointerup = e.onpointercancel = () => b.su?.();
+        e.onkeydown = ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); ev.stopPropagation(); if (!ev.repeat && attiva()) b.giu?.(); } }; e.onkeyup = ev => { if (ev.key === "Enter" || ev.key === " ") b.su?.(); }; e.oncontextmenu = ev => ev.preventDefault(); return e; })); } };
+    ultimaInfo = ""; prova.sincronizza(); disegna = () => { g.save(); prova.draw(g, t); g.restore(); };
+  }; via();
+}
+function domanda() {
+  const x = tappa, s = stato(x), [q, r, perche] = QUIZ[x.id], giusta = r[0], ris = nodo("div", null, "risposte"), esito = nodo("p"); esito.setAttribute("role", "status"); nomeGioco = "la domanda";
+  const avanti = bott("Avanti", () => { st.fatte.add(x.id); st.stanchi = []; s.q = true; salva(); ricordo(); }, "ok"); avanti.hidden = true;
+  mischia(r).forEach(v => { const b = bott(v, () => { const ok = v === giusta; ris.querySelectorAll("button").forEach(e => { e.disabled = true; if (e.textContent === giusta) e.classList.add("si"); }); if (!ok) b.classList.add("no"); else { st.punti += 2; salva(); } esito.textContent = (ok ? "Giusto. " : "Non proprio. ") + perche; avanti.hidden = false; }); ris.append(b); });
+  pagina("domanda", `${x.anno}, ${x.titolo}`, "Domanda del capocantiere", nodo("h2", q), ris, esito, riga(avanti)); disegna = sipario("Giova", 4);
 }
 function ricordo() {
-  const x = tappa, box = nodo("div", null, "tecnica"); box.append(nodo("b", "Hai imparato"), nodo("p", x.tecnica));
+  const x = tappa, box = nodo("div", null, "tecnica"); nomeGioco = ""; box.append(nodo("b", "Hai imparato"), nodo("p", x.tecnica));
   pagina("ricordo", `${x.anno}, ${x.titolo}`, "Com'è andata davvero", nodo("h2", x.titolo), nodo("p", x.racconto), box, invito(x.domanda), riga(bott(prossima() ? "Torna in giardino" : "Al biglietto", () => prossima() ? giardinoP() : biglietto(), "ok")));
-  const f = $("foto"); f.src = G + x.foto + "-800.webp"; f.alt = x.alt; f.hidden = false; tela.hidden = true; disegna = null;
+  const f = $("foto"); f.src = urlFoto(x.foto); f.alt = x.alt; f.hidden = false; tela.hidden = true; disegna = null;
+}
+function album() {
+  tappa = null; nomeGioco = ""; const n = foto(), gr = nodo("div", null, "griglia"), nota = nodo("p", n ? "Tocca una foto per vederla." : "Le foto si aprono giocando.", "piano"), mostra = i => { const f = $("foto"); f.src = urlFoto(ALBUM[i][0]); f.alt = ALBUM[i][1]; f.hidden = false; tela.hidden = true; disegna = null; nota.textContent = ALBUM[i][1]; scrollTo(0,0); };
+  st.viste = n; salva(); ALBUM.forEach(([f, alt], i) => { if (i < n) { const b = nodo("button"), im = nodo("img"); b.type = "button"; im.src = urlFoto(f); im.alt = alt; im.loading = "lazy"; b.append(im); b.onclick = () => mostra(i); gr.append(b); } else gr.append(nodo("span", "?")); });
+  pagina("album", "Album dei ricordi", `${n} foto su ${ALBUM.length}`, nota, gr, n < ALBUM.length ? nodo("p", `Ogni ${FOTO_OGNI} quadretti gialli si apre una foto. Alla prossima ne mancano ${FOTO_OGNI - st.punti % FOTO_OGNI}.`, "piano") : "", invito("Hai una foto o un ricordo che qui manca?"), riga(bott("Torna in giardino", giardinoP, "ok")));
+  disegna = () => giardino(g, st, t); if (n) mostra(n - 1);
 }
 function biglietto() {
   tappa = null; const c = nodo("canvas"); c.id = "biglietto"; c.width = 360; c.height = 190; c.setAttribute("role", "img");
@@ -78,7 +141,7 @@ function biglietto() {
   const prendi = bott(st.biglietto ? "Salva l'immagine" : "Mettimi in lista", async () => {
     const nome = i.value.trim(); if (!nome) { nota.textContent = "Scrivi il nome da mettere sul biglietto."; i.focus(); return; }
     if (!st.biglietto || st.biglietto !== nome) { if (!st.codice) st.codice = "WTH-" + Array.from(crypto.getRandomValues(new Uint8Array(5)), b => "ACDEFHJKLMNPRTUVWXY3479"[b % 23]).join(""); st.nome = st.biglietto = nome; salva(); dis();
-      const ok = await manda({ tipo:"biglietto", chi:nome, testo:st.codice, stato:`stelle ${Object.values(st.stelle).reduce((a,b)=>a+b,0)}` }); nota.textContent = ok ? "Sei in lista. Salva l'immagine e tienila da parte." : "Il biglietto è salvato qui. L'iscrizione in lista parte da sola appena torna la connessione."; prendi.textContent = "Salva l'immagine"; return; }
+      const ok = await manda({ tipo:"biglietto", chi:nome, testo:st.codice, stato:`punti ${st.punti}` }); nota.textContent = ok ? "Sei in lista. Salva l'immagine e tienila da parte." : "Il biglietto è salvato qui. L'iscrizione in lista parte da sola appena torna la connessione."; prendi.textContent = "Salva l'immagine"; return; }
     const a = nodo("a"); a.download = `biglietto-${st.codice}.png`; a.href = c.toDataURL("image/png"); document.body.append(a); a.click(); a.remove();
   }, "ok");
   i.oninput = () => { dis(); if (st.biglietto) prendi.textContent = i.value.trim() === st.biglietto ? "Salva l'immagine" : "Aggiorna il nome"; };
@@ -93,10 +156,10 @@ function disegnaBiglietto(c, nome, cod) {
 }
 
 /* ---------- commenti ---------- */
-const NOMI = { inizio:"la pagina iniziale", giardino:"il giardino", imprevisto:"l'imprevisto", tecnica:"la spiegazione", prova:"la prova", ricordo:"il ricordo", biglietto:"il biglietto" };
-const PARTI = { inizio:["I testi","Il disegno","L'idea del gioco"], giardino:["La Casetta disegnata","Le tappe","Tutto il gioco"], imprevisto:["Questo imprevisto","Un aneddoto vero"], tecnica:["Come si costruisce","La missione","I testi"], prova:["Come si gioca","Troppo facile o difficile","Il disegno","Non funziona"], ricordo:["Il racconto","Un aneddoto","Come si costruisce","La foto"], biglietto:["Il biglietto","La lista","Tutto il gioco"] };
+const NOMI = { inizio:"la pagina iniziale", giardino:"il giardino", cantiere:"il cantiere", scheda:"la spiegazione", missione:"la missione", attesa:"l'attesa", domanda:"la domanda", album:"l'album", tecnica:"la spiegazione", prova:"la prova", ricordo:"il ricordo", biglietto:"il biglietto" };
+const PARTI = { inizio:["I testi","Il disegno","L'idea del gioco"], giardino:["La Casetta disegnata","Le tappe","Tutto il gioco"], cantiere:["Il materiale","Troppo lungo o corto","Come si costruisce"], scheda:["Le istruzioni","I testi","Come si costruisce"], missione:["Questa missione","Un aneddoto vero"], attesa:["Le attese","Le notifiche","I testi"], domanda:["La domanda","Come si costruisce"], album:["Le foto","Un aneddoto"], tecnica:["Come si costruisce","La missione","I testi"], prova:["Come si gioca","Troppo facile o difficile","Il disegno","Non funziona"], ricordo:["Il racconto","Un aneddoto","Come si costruisce","La foto"], biglietto:["Il biglietto","La lista","Tutto il gioco"] };
 let pausa = false;
-const dove = () => (tappa ? `${tappa.anno}, ${tappa.titolo}: ` : "") + NOMI[schermo];
+const dove = () => (tappa ? `${tappa.anno}, ${tappa.titolo}: ` : "") + (schermo === "prova" ? nomeGioco || "la prova" : NOMI[schermo] + (["scheda","missione"].includes(schermo) && nomeGioco ? ` (${nomeGioco})` : ""));
 function apri(domanda) {
   pausa = true; $("dove").textContent = "Stai commentando " + dove(); $("ltesto").textContent = typeof domanda === "string" ? domanda : "Cosa cambieresti qui?"; $("testo").placeholder = typeof domanda === "string" ? "Io mi ricordo che..." : "Qui metterei...";
   const pre = typeof domanda === "string" ? PARTI[schermo].findIndex(p => /aneddoto/i.test(p)) : 0;
@@ -112,7 +175,7 @@ $("modulo").onsubmit = async e => {
   if (!testo) { $("esito").textContent = "Scrivi prima il commento."; return $("testo").focus(); }
   if (!chi) { $("esito").textContent = "Dicci chi sei, così sappiamo a chi chiedere."; return ($("chi").value === "altro" ? $("nome") : $("chi")).focus(); }
   $("invia").disabled = true; $("esito").textContent = "Invio...";
-  const ok = await manda({ tipo:"commento", chi, testo, parte:document.querySelector("[name=parte]:checked")?.value || "", tappa:tappa ? `${tappa.anno}, ${tappa.titolo}` : "", schermata:schermo, stato:(schermo === "prova" ? ultimaInfo + ". " : "") + `Tappe fatte ${st.fatte.size}`, schermo:innerWidth + "x" + innerHeight, sito:$("sito").value });
+  const ok = await manda({ tipo:"commento", chi, testo, parte:document.querySelector("[name=parte]:checked")?.value || "", tappa:tappa ? `${tappa.anno}, ${tappa.titolo}` : "", schermata:(schermo + (nomeGioco ? ": " + nomeGioco : "")).slice(0,40), stato:(schermo === "prova" ? ultimaInfo.split("\n")[0] + ". " : "") + `Casetta al ${percento()}%`, schermo:innerWidth + "x" + innerHeight, sito:$("sito").value });
   $("testo").value = ""; $("invia").disabled = false; $("chiudi").textContent = "Torna al gioco"; $("esito").textContent = ok ? `Arrivato. Grazie, ${chi}! Puoi scriverne un altro.` : "Salvato su questo telefono: parte da solo appena si può. Non serve riscriverlo.";
 };
 async function spedisci(v) { try { const r = await fetch("/api/commenti", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(v) }); if (r.status === 400) return true; return r.ok && (await r.json()).ok === true; } catch { return false; } }
@@ -124,14 +187,15 @@ addEventListener("online", svuota); svuota();
 /* ---------- comandi e tempo ---------- */
 const punto = e => { const r = tela.getBoundingClientRect(), k = Math.min(r.width/W, r.height/H); return [(e.clientX - r.left - (r.width - W*k)/2)/k, (e.clientY - r.top - (r.height - H*k)/2)/k]; };
 const attiva = () => schermo === "prova" && prova && !finita && !pausa;
-tela.addEventListener("pointerdown", e => { if (!attiva()) return; e.preventDefault(); try { tela.setPointerCapture(e.pointerId); } catch {} prova.giu?.(...punto(e)); });
+tela.addEventListener("pointerdown", e => { if (!attiva()) return; e.preventDefault(); try { tela.setPointerCapture(e.pointerId); } catch {} prova.premuto = true; prova.giu?.(...punto(e)); });
 tela.addEventListener("pointermove", e => { if (attiva()) prova.muovi?.(...punto(e)); });
-for (const n of ["pointerup","pointercancel"]) tela.addEventListener(n, () => prova?.su?.());
+for (const n of ["pointerup","pointercancel"]) tela.addEventListener(n, () => { if (prova) prova.premuto = false; prova?.su?.(); });
 const tasto = k => k === "ArrowLeft" ? prova.tasti[0] : k === "ArrowRight" ? prova.tasti[1] : k === " " ? prova.tasti.find(b => b.ok) : null;
 addEventListener("keydown", e => { if (!attiva() || e.repeat) return; const b = tasto(e.key); if (b) { e.preventDefault(); b.giu?.(); } });
 addEventListener("keyup", e => { if (prova && schermo === "prova") tasto(e.key)?.su?.(); });
+$("voce").addEventListener("close", () => prova?.su?.());
 let prima = 0;
 function giro(ora) { requestAnimationFrame(giro); const dt = Math.min(.05, (ora - prima)/1000 || 0); prima = ora; if (pausa || document.hidden) return; t += dt; if (attiva()) { prova.tick?.(dt); prova.sincronizza(); } disegna?.(); }
-window.__gioco = { st, vai:id => { tappa = TAPPE.find(x => x.id === id); aiuto = 1; cadute = 0; gioca(); return prova; }, ricordo, biglietto, giardino:giardinoP };
+window.__gioco = { st, vedi:() => ({ schermo, finita, prova }) };
 inizio(); requestAnimationFrame(giro);
 }

@@ -88,18 +88,3 @@ const TAPPE = [
     foto:"casetta-alcolica/2026-il-ritorno/01", alt:"La Casetta Alcolica caricata sul furgone per il carnevale 2026",
     domanda:"Quanto ci è voluto per i permessi? Com'è stato tornare dopo gli anni di pausa?" },
 ];
-// Imprevisti INVENTATI: servono a far raccontare quelli veri. bonus > 1 aiuta, < 1 complica.
-const IMPREVISTI = {
-  piano:     { chi:"Bico",  testo:"Bico arriva in bici con le assi sulla spalla. Ne aveva dieci, ne sono rimaste sei.",
-               a:["Torna indietro a cercarle", 1.25, "Le ritrovate tutte, una era in un fosso. Lavorate con calma."], b:["Usate quelle che ci sono", .85, "Si fa con quello che c'è. Sarà più dura."] },
-  vetta:     { chi:"Nicj",  testo:"Nicj non passa i chiodi: li tira. Dice che da lì è un tiro da tre.",
-               a:["Metti un secchio come canestro", 1.25, "Canestro! I chiodi sono tutti nel secchio."], b:["Scendi a raccoglierli", .85, "Mezz'ora a cercare chiodi nell'erba."] },
-  alcolica1: { chi:"Vale",  testo:"Vale porta una torta in cantiere. Il cantiere si ferma.",
-               a:["Una fetta a testa e si riparte", 1.25, "Energie al massimo: avete più tempo."], b:["Prima si finisce, poi si mangia", .85, "Nessuno si concentra più. Il tempo stringe."] },
-  cantiere:  { chi:"Berga", testo:"Appuntamento alle 9. Alle 11 Berga scrive: «parto adesso».",
-               a:["Iniziate senza di lui", .85, "Un paio di mani in meno."], b:["Lo aspettate", 1.25, "Arriva col furgone pieno di legno buono. Perdonato."] },
-  acqua:     { chi:"Zambo", testo:"Zambo tiene la mappa dei tubi. Al contrario, da stamattina.",
-               a:["Gliela giri", 1.25, "Ora torna tutto."], b:["Scavate e basta", .85, "Tre buche nel posto sbagliato."] },
-  alcolica3: { chi:"Marte", testo:"Marte ha tutti i moduli. Li ha messi in un posto sicuro, così sicuro che non lo ricorda.",
-               a:["Controlla nella felpa", 1.25, "Erano in tasca dall'inizio."], b:["Rifate la fila in Comune", .85, "Torni con un permesso e poca pazienza."] },
-};
