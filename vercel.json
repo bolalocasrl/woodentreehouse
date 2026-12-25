@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/gioco",
+      "destination": "/gioco/index.html"
+    },
+    {
       "source": "/((?!api/).*)",
       "destination": "/index.html"
     }
@@ -30,6 +34,15 @@
     },
     {
       "source": "/propostapreordine",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/gioco(.*)",
       "headers": [
         {
           "key": "X-Robots-Tag",

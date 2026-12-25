@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Commenti sul gioco</title><meta name="robots" content="noindex,nofollow">
+<style>
+@font-face{font-family:Jersey;src:url(/gioco/pixel.woff2) format("woff2");font-weight:400}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}body{margin:0;background:#f2f0e9;color:#121212;font:16px/1.5 Inter,"Helvetica Neue",Arial,sans-serif}
+main{max-width:860px;margin:auto;padding:24px 16px 60px}h1,h2{font-weight:400;font-family:Jersey,monospace;line-height:1.1}h1{font-size:46px;margin:0 0 6px}h2{font-size:32px;margin:30px 0 4px}
+input,select,button{font:16px inherit;font-family:inherit;min-height:46px;padding:8px 12px;border:2px solid #121212;background:#fff;color:#121212;border-radius:0}button{background:#1b3b2b;color:#f2f0e9;cursor:pointer}
+form,.barra{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}form input{flex:1 1 200px}article{border-top:2px solid #121212;padding:12px 0}article p{margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px}small{color:#4d4a42;font-size:14px}
+</style></head><body><main><h1>Commenti sul gioco</h1><p id="stato" role="status">Scrivi il codice per leggerli.</p>
+<form id="f"><label for="cod" hidden>Codice</label><input id="cod" type="password" autocomplete="off" placeholder="Codice" aria-label="Codice"><button>Apri</button></form>
+<div class="barra" id="barra" hidden><select id="chi" aria-label="Filtra per persona"></select><button id="copia" type="button">Copia tutto per Claude</button></div><div id="lista"></div></main>
+<script>
+{ const $=i=>document.getElementById(i), n=(t,x)=>{const e=document.createElement(t);e.textContent=x;return e}; let voci=[];
+const quando=v=>new Date(v.quando).toLocaleString("it-IT",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}), posto=v=>v.tappa||"Tutto il gioco", scelti=()=>voci.filter(v=>!$("chi").value||v.chi===$("chi").value);
+function mostra(){ const l=scelti(), c=l.filter(v=>v.tipo!=="biglietto"), b=l.filter(v=>v.tipo==="biglietto"), nodi=[]; for(const p of [...new Set(c.map(posto))].sort()){ nodi.push(n("h2",p)); for(const v of c.filter(x=>posto(x)===p)){ const a=document.createElement("article"); a.append(n("strong",v.chi),n("p",v.testo),n("small",[v.schermata,v.parte,v.stato,quando(v)].filter(Boolean).join(" / "))); nodi.push(a);} } if(b.length){ nodi.push(n("h2","Lista biglietti")); b.forEach(v=>{ const a=document.createElement("article"); a.append(n("strong",v.chi),n("p",v.testo),n("small",quando(v))); nodi.push(a); }); } $("lista").replaceChildren(...nodi); $("stato").textContent=`${c.length} commenti, ${b.length} biglietti.`; }
+$("f").onsubmit=async e=>{ e.preventDefault(); $("stato").textContent="Carico..."; try{ const r=await fetch("/api/commenti",{headers:{"x-codice":$("cod").value.trim()}}); if(r.status===401){ $("stato").textContent="Codice sbagliato."; return; } if(!r.ok) throw 0; voci=(await r.json()).voci; $("chi").replaceChildren(new Option("Tutti",""),...[...new Set(voci.map(v=>v.chi))].sort().map(x=>new Option(x,x))); $("f").hidden=true; $("barra").hidden=false; mostra(); }catch{ $("stato").textContent="Non riesco a leggere i commenti: lo spazio su Vercel non è ancora collegato, o manca la connessione."; } };
+$("chi").onchange=mostra; $("copia").onclick=async()=>{ const s=scelti().map(v=>`[${posto(v)} / ${v.schermata} / ${v.parte}] ${v.chi}: ${v.testo}`).join("\n"); try{ await navigator.clipboard.writeText(s); $("copia").textContent="Copiato"; }catch{ $("copia").textContent="Non riesco a copiare"; } setTimeout(()=>$("copia").textContent="Copia tutto per Claude",1800); }; }
+</script></body></html>
